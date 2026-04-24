@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="description" content="OpenLeaf - Read any document type and convert files to PDF instantly. Supports PDF, DOCX, TXT, images, and more.">
+    <meta name="theme-color" content="#7C3AED">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="OpenLeaf">
+    <title>OpenLeaf — Universal Document Reader & PDF Converter</title>
+
+    <!-- PWA -->
+    <link rel="manifest" href="manifest.json">
+    <link rel="icon" type="image/svg+xml" href="favicon.svg">
+    <link rel="apple-touch-icon" href="icon-512.png">
+
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+
+    <!-- PDF.js -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf_viewer.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf_viewer.min.js"></script>
+
+    <!-- Mammoth.js for DOCX -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
+
+    <!-- jsPDF for PDF generation -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+    <!-- html2canvas for capturing rendered content -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+
+    <!-- SheetJS for Excel -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+
+    <!-- Marked.js for Markdown -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/marked/9.1.6/marked.min.js"></script>
+</head>
+<body>
+
+    <!-- Animated background -->
+    <div class="bg-animation">
+        <div class="orb orb-1"></div>
+        <div class="orb orb-2"></div>
+        <div class="orb orb-3"></div>
+        <div class="orb orb-4"></div>
+    </div>
+
+    <!-- Header -->
+    <header class="header" id="header">
+        <div class="header-inner">
+            <div class="logo" id="logo">
+                <div class="logo-icon">
+                    <svg width="32" height="32" viewBox="0 0 32 32" fill="none">
+                        <rect x="4" y="2" width="18" height="24" rx="3" stroke="url(#grad1)" stroke-width="2.5" fill="none"/>
+                        <rect x="10" y="6" width="18" height="24" rx="3" stroke="url(#grad2)" stroke-width="2.5" fill="rgba(139,92,246,0.1)"/>
+                        <line x1="14" y1="13" x2="24" y2="13" stroke="url(#grad1)" stroke-width="2" stroke-linecap="round"/>
+                        <line x1="14" y1="18" x2="22" y2="18" stroke="url(#grad1)" stroke-width="2" stroke-linecap="round"/>
+                        <line x1="14" y1="23" x2="20" y2="23" stroke="url(#grad1)" stroke-width="2" stroke-linecap="round"/>
+                        <defs>
+                            <linearGradient id="grad1" x1="0" y1="0" x2="32" y2="32">
+                                <stop offset="0%" stop-color="#8B5CF6"/>
+                                <stop offset="100%" stop-color="#06B6D4"/>
+                            </linearGradient>
+                            <linearGradient id="grad2" x1="0" y1="0" x2="32" y2="32">
+                                <stop offset="0%" stop-color="#06B6D4"/>
+                                <stop offset="100%" stop-color="#8B5CF6"/>
+                            </linearGradient>
+                        </defs>
+                    </svg>
+                </div>
+                <span class="logo-text">OpenLeaf</span>
+            </div>
+            <nav class="nav-actions">
+                <button class="btn-nav" id="btn-home" title="Home">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+                </button>
+                <button class="btn-nav" id="btn-history" title="Recent Files">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                </button>
+            </nav>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="main-content">
+
+        <!-- Upload Section (Landing) -->
+        <section class="upload-section" id="upload-section">
+            <div class="upload-hero">
+                <h1 class="hero-title">
+                    Read <span class="gradient-text">Any Document</span>,<br>
+                    Convert to <span class="gradient-text">PDF</span> Instantly
+                </h1>
+                <p class="hero-subtitle">
+                    Drop your files and let OpenLeaf handle the rest. Supports PDF, DOCX, TXT, Excel, Markdown, Images, and more.
+                </p>
+            </div>
+
+            <div class="drop-zone" id="drop-zone">
+                <div class="drop-zone-inner">
+                    <div class="drop-icon">
+                        <svg width="64" height="64" viewBox="0 0 64 64" fill="none">
+                            <circle cx="32" cy="32" r="30" stroke="url(#dropGrad)" stroke-width="2" stroke-dasharray="6 4" opacity="0.5"/>
+                            <path d="M32 20v18M24 30l8-8 8 8" stroke="url(#dropGrad)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+                            <path d="M20 40h24" stroke="url(#dropGrad)" stroke-width="2.5" stroke-linecap="round"/>
+                            <defs>
+                                <linearGradient id="dropGrad" x1="0" y1="0" x2="64" y2="64">
+                                    <stop offset="0%" stop-color="#8B5CF6"/>
+                                    <stop offset="100%" stop-color="#06B6D4"/>
+                                </linearGradient>
+                            </defs>
+                        </svg>
+                    </div>
+                    <p class="drop-text">Drag & drop your file here</p>
+                    <p class="drop-subtext">or click to browse</p>
+                    <input type="file" id="file-input" accept=".pdf,.docx,.doc,.txt,.xlsx,.xls,.csv,.md,.png,.jpg,.jpeg,.gif,.bmp,.webp,.svg,.rtf,.html,.htm,.xml,.json" hidden>
+                </div>
+            </div>
+
+            <div class="recent-files-container" id="recent-files-container" style="display: none;">
+                <h3 class="recent-files-title">Resume Reading</h3>
+                <div class="recent-files-grid" id="recent-files-grid">
+                    <!-- Populated dynamically by app.js -->
+                </div>
+            </div>
+
+            <div class="supported-formats">
+                <span class="format-label">Supported formats:</span>
+                <div class="format-tags">
+                    <span class="format-tag">PDF</span>
+                    <span class="format-tag">DOCX</span>
+                    <span class="format-tag">TXT</span>
+                    <span class="format-tag">Excel</span>
+                    <span class="format-tag">Markdown</span>
+                    <span class="format-tag">Images</span>
+                    <span class="format-tag">HTML</span>
+                    <span class="format-tag">CSV</span>
+                    <span class="format-tag">JSON</span>
+                    <span class="format-tag">XML</span>
+                </div>
+            </div>
+
+            <!-- Trust Badges -->
+            <div class="trust-badges">
+                <div class="trust-badge">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                    <span>No server uploads</span>
+                </div>
+                <div class="trust-badge">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                    <span>100% private</span>
+                </div>
+                <div class="trust-badge">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M1.42 9a16 16 0 0 1 21.16 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><line x1="12" y1="20" x2="12.01" y2="20"/></svg>
+                    <span>Works offline</span>
+                </div>
+                <div class="trust-badge">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                    <span>Instant processing</span>
+                </div>
+            </div>
+
+            <!-- How It Works -->
+            <div class="how-section">
+                <h2 class="section-title">How It Works</h2>
+                <div class="steps-grid">
+                    <div class="step-card">
+                        <div class="step-number">1</div>
+                        <h3>Drop your file</h3>
+                        <p>Drag & drop or click to upload any supported document format</p>
+                    </div>
+                    <div class="step-connector">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+                    </div>
+                    <div class="step-card">
+                        <div class="step-number">2</div>
+                        <h3>Read & explore</h3>
+                        <p>View your document with zoom, search, highlight, and page navigation</p>
+                    </div>
+                    <div class="step-connector">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+                    </div>
+                    <div class="step-card">
+                        <div class="step-number">3</div>
+                        <h3>Convert to PDF</h3>
+                        <p>Export any document as a clean PDF with one click</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Feature Cards -->
+            <div class="features-grid">
+                <div class="feature-card">
+                    <div class="feature-icon">
+                        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+                    </div>
+                    <h3>Universal Reader</h3>
+                    <p>Open and read 10+ document formats right in your browser</p>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon">
+                        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                    </div>
+                    <h3>PDF Converter</h3>
+                    <p>Convert any document to PDF with a single click</p>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon">
+                        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                    </div>
+                    <h3>100% Private</h3>
+                    <p>Everything runs locally — your files never leave your device</p>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon">
+                        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                    </div>
+                    <h3>Search & Highlight</h3>
+                    <p>Find text instantly and annotate with colorful highlights</p>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon">
+                        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+                    </div>
+                    <h3>Print Ready</h3>
+                    <p>Print any document with optimized formatting</p>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon">
+                        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+                    </div>
+                    <h3>Install as App</h3>
+                    <p>Works as a standalone PWA — install it and use offline</p>
+                </div>
+            </div>
+
+            <!-- Keyboard Shortcuts Hint -->
+            <div class="shortcuts-hint">
+                <button class="btn-shortcuts" id="btn-shortcuts" title="Keyboard shortcuts">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M6 8h.001M10 8h.001M14 8h.001M18 8h.001M8 12h.001M12 12h.001M16 12h.001M7 16h10"/></svg>
+                    <span>Keyboard shortcuts</span>
+                    <kbd>?</kbd>
+                </button>
+            </div>
+
+            <!-- Footer -->
+            <footer class="app-footer">
+                <div class="footer-content">
+                    <div class="footer-brand">
+                        <span class="footer-logo">🍃 OpenLeaf</span>
+                        <span class="footer-tagline">Document reader & converter</span>
+                    </div>
+                    <div class="footer-links">
+                        <a href="#" class="footer-link" id="link-about">About</a>
+                        <a href="#" class="footer-link" id="link-privacy">Privacy</a>
+                        <a href="#" class="footer-link" id="link-shortcuts-footer">Shortcuts</a>
+                        <a href="https://github.com/codeanimator" target="_blank" class="footer-link" rel="noopener noreferrer">GitHub Profile</a>
+                    </div>
+                    <div class="footer-bottom">
+                        <span>Made with ❤️ • v1.0.0 • All processing runs locally in your browser</span>
+                    </div>
+                </div>
+            </footer>
+        </section>
+
+        <!-- Viewer Section (Hidden initially) -->
+        <section class="viewer-section" id="viewer-section" style="display: none;">
+            <!-- Toolbar -->
+            <div class="viewer-toolbar" id="viewer-toolbar">
+                <div class="toolbar-left">
+                    <button class="btn-tool" id="btn-back" title="Back to upload">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+                    </button>
+                    <div class="file-info">
+                        <span class="file-name" id="file-name">document.pdf</span>
+                        <span class="file-meta" id="file-meta">PDF • 2.4 MB</span>
+                    </div>
+                </div>
+                <div class="toolbar-center" id="pdf-controls" style="display:none;">
+                    <!-- View Mode Toggle -->
+                    <div class="view-toggle" id="view-toggle">
+                        <button class="view-toggle-btn active" id="btn-page-mode" title="Page view">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="12" x2="21" y2="12"/></svg>
+                            <span>Page</span>
+                        </button>
+                        <button class="view-toggle-btn" id="btn-scroll-mode" title="Scroll view">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2v4M16 2v4M8 18v4M16 18v4"/><rect x="3" y="6" width="18" height="12" rx="2"/></svg>
+                            <span>Scroll</span>
+                        </button>
+                    </div>
+                    <div class="toolbar-divider"></div>
+                    <!-- Page Navigation (hidden in scroll mode) -->
+                    <div class="page-nav-controls" id="page-nav-controls">
+                        <button class="btn-tool" id="btn-prev-page" title="Previous page">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+                        </button>
+                        <span class="page-info">
+                            <input type="number" class="page-input" id="page-input" value="1" min="1">
+                            <span>/ <span id="total-pages">1</span></span>
+                        </span>
+                        <button class="btn-tool" id="btn-next-page" title="Next page">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+                        </button>
+                        <div class="toolbar-divider"></div>
+                    </div>
+                    <!-- Page indicator for scroll mode -->
+                    <span class="scroll-page-indicator" id="scroll-page-indicator" style="display:none;">
+                        Page <span id="scroll-current-page">1</span> / <span id="scroll-total-pages">1</span>
+                    </span>
+                    <button class="btn-tool" id="btn-zoom-out" title="Zoom out">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
+                    </button>
+                    <span class="zoom-level" id="zoom-level">100%</span>
+                    <button class="btn-tool" id="btn-zoom-in" title="Zoom in">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
+                    </button>
+                </div>
+                <div class="toolbar-right">
+                    <button class="btn-tool" id="btn-search-toggle" title="Search (Ctrl+F)">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                    </button>
+                    <button class="btn-tool" id="btn-highlight-toggle" title="Highlight mode">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+                    </button>
+                    <button class="btn-tool" id="btn-print" title="Print document">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+                    </button>
+                    <div class="toolbar-divider"></div>
+                    <button class="btn-convert" id="btn-convert-pdf" title="Convert to PDF">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                        <span>Convert to PDF</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Search Bar (collapsible) -->
+            <div class="search-bar" id="search-bar" style="display:none;">
+                <div class="search-bar-inner">
+                    <svg class="search-bar-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                    <input type="text" id="search-input" placeholder="Search in document..." autocomplete="off">
+                    <span class="search-count" id="search-count"></span>
+                    <button class="btn-tool btn-sm" id="btn-search-prev" title="Previous match">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg>
+                    </button>
+                    <button class="btn-tool btn-sm" id="btn-search-next" title="Next match">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+                    </button>
+                    <button class="btn-tool btn-sm" id="btn-search-close" title="Close search">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Document Viewer Area -->
+            <div class="viewer-container" id="viewer-container">
+                <!-- PDF Canvas Container -->
+                <div class="pdf-viewer" id="pdf-viewer" style="display:none;">
+                    <div class="pdf-page-wrapper" id="pdf-page-wrapper">
+                        <canvas id="pdf-canvas"></canvas>
+                        <div class="pdf-highlight-layer" id="pdf-highlight-layer"></div>
+                    </div>
+                </div>
+
+                <!-- PDF Scroll View Container -->
+                <div class="pdf-scroll-viewer" id="pdf-scroll-viewer" style="display:none;"></div>
+
+                <!-- Text / HTML / Markdown Viewer -->
+                <div class="text-viewer" id="text-viewer" style="display:none;">
+                    <div class="text-content" id="text-content"></div>
+                </div>
+
+                <!-- Image Viewer -->
+                <div class="image-viewer" id="image-viewer" style="display:none;">
+                    <img id="image-display" alt="Document image">
+                </div>
+
+                <!-- Table Viewer (Excel/CSV) -->
+                <div class="table-viewer" id="table-viewer" style="display:none;">
+                    <div class="table-wrapper" id="table-content"></div>
+                </div>
+
+                <!-- Loading overlay -->
+                <div class="loading-overlay" id="loading-overlay" style="display:none;">
+                    <div class="loader">
+                        <div class="loader-ring"></div>
+                        <span class="loader-text">Processing document...</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Toast notification -->
+    <div class="toast-container" id="toast-container"></div>
+
+    <!-- Highlight Color Popup -->
+    <div class="highlight-popup" id="highlight-popup" style="display:none;">
+        <button class="highlight-color" data-color="rgba(255,235,59,0.45)" title="Yellow" style="background:#FFEB3B;"></button>
+        <button class="highlight-color" data-color="rgba(76,175,80,0.4)" title="Green" style="background:#4CAF50;"></button>
+        <button class="highlight-color" data-color="rgba(255,152,0,0.4)" title="Orange" style="background:#FF9800;"></button>
+        <button class="highlight-color" data-color="rgba(233,30,99,0.35)" title="Pink" style="background:#E91E63;"></button>
+        <button class="highlight-color" data-color="rgba(33,150,243,0.35)" title="Blue" style="background:#2196F3;"></button>
+        <button class="highlight-color highlight-remove" data-color="remove" title="Remove highlight">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+    </div>
+
+    <!-- Password Modal -->
+    <div class="modal-overlay" id="password-modal" style="display:none;">
+        <div class="modal-card">
+            <div class="modal-icon">
+                <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            </div>
+            <h3>Password Protected</h3>
+            <p>This PDF requires a password to open.</p>
+            <input type="password" id="password-input" class="modal-input" placeholder="Enter password...">
+            <p class="password-error" id="password-error" style="display:none;">Incorrect password. Please try again.</p>
+            <div class="modal-actions">
+                <button class="btn-modal btn-modal-cancel" id="btn-password-cancel">Cancel</button>
+                <button class="btn-modal btn-modal-submit" id="btn-password-submit">Open PDF</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Recent files sidebar -->
+    <div class="sidebar-overlay" id="sidebar-overlay"></div>
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+            <h2>Recent Files</h2>
+            <button class="btn-tool" id="btn-close-sidebar">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            </button>
+        </div>
+        <div class="sidebar-content" id="sidebar-list">
+            <p class="sidebar-empty">No recent files yet</p>
+        </div>
+        <div class="sidebar-footer">
+            <button class="btn-clear-history" id="btn-clear-history">Clear History</button>
+        </div>
+    </aside>
+
+    <!-- Keyboard Shortcuts Modal -->
+    <div class="modal-overlay" id="shortcuts-modal" style="display:none;">
+        <div class="modal-card modal-large">
+            <div class="modal-header">
+                <h3>Keyboard Shortcuts</h3>
+                <button class="btn-tool" id="btn-close-shortcuts">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                </button>
+            </div>
+            <div class="shortcuts-grid">
+                <div class="shortcut-item">
+                    <span>Search</span>
+                    <kbd>Ctrl+F</kbd>
+                </div>
+                <div class="shortcut-item">
+                    <span>Print</span>
+                    <kbd>Ctrl+P</kbd>
+                </div>
+                <div class="shortcut-item">
+                    <span>Zoom In</span>
+                    <kbd>+</kbd>
+                </div>
+                <div class="shortcut-item">
+                    <span>Zoom Out</span>
+                    <kbd>-</kbd>
+                </div>
+                <div class="shortcut-item">
+                    <span>Next Page (PDF)</span>
+                    <kbd>Right Arrow</kbd>
+                </div>
+                <div class="shortcut-item">
+                    <span>Previous Page (PDF)</span>
+                    <kbd>Left Arrow</kbd>
+                </div>
+                <div class="shortcut-item">
+                    <span>Close Search/Modal</span>
+                    <kbd>Esc</kbd>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- About Modal -->
+    <div class="modal-overlay" id="about-modal" style="display:none;">
+        <div class="modal-card modal-large">
+            <div class="modal-header">
+                <h3>About OpenLeaf</h3>
+                <button class="btn-tool" id="btn-close-about">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                </button>
+            </div>
+            <div style="text-align: left; line-height: 1.6; color: var(--text-secondary);">
+                <p style="margin-bottom: 16px;"><strong>OpenLeaf</strong> is an open-source, local-first document reader and converter. We believe your documents are your business, which is why everything happens directly inside your web browser.</p>
+                <p style="margin-bottom: 16px;">Whether you're reading a PDF, inspecting a JSON file, or converting a Markdown document into a PDF, your files never leave your device.</p>
+                <p>Designed with a focus on privacy, speed, and beautiful UI. You can install it as a PWA and use it completely offline!</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Privacy Modal -->
+    <div class="modal-overlay" id="privacy-modal" style="display:none;">
+        <div class="modal-card modal-large">
+            <div class="modal-header">
+                <h3>Privacy Policy</h3>
+                <button class="btn-tool" id="btn-close-privacy">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                </button>
+            </div>
+            <div style="text-align: left; line-height: 1.6; color: var(--text-secondary);">
+                <p style="margin-bottom: 16px;"><strong>TL;DR: We have zero access to your data.</strong></p>
+                <p style="margin-bottom: 16px;">OpenLeaf processes all files locally on your machine using standard Web APIs. No files, documents, or personal information are uploaded to any server or third party.</p>
+                <p style="margin-bottom: 16px;">Your recent file history is stored locally in your browser's IndexedDB and localStorage, and you can clear it at any time from the sidebar.</p>
+                <p>We use no analytics, no trackers, and no server-side processing.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Print Container (hidden, used for printing PDFs) -->
+    <div id="print-container" class="print-container"></div>
+
+    <script src="app.js"></script>
+</body>
+</html>
